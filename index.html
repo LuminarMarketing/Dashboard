@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clipping Campaign Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F4F1;--panel:#FFFFFF;--ink:#16221C;--mute:#5E6B64;--line:#DDE3DE;--a:#3D3BC4;--b:#E39B00;--c:#0E8A6D;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101613;--panel:#19211D;--ink:#EAF0EC;--mute:#97A59D;--line:#2A352F;--a:#8E8CFF;--b:#F2B632;--c:#3FD0AA}}
+:root[data-theme="dark"]{--bg:#101613;--panel:#19211D;--ink:#EAF0EC;--mute:#97A59D;--line:#2A352F;--a:#8E8CFF;--b:#F2B632;--c:#3FD0AA}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.45}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(26px,5vw,38px);font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:clamp(24px,4.5vw,34px);font-weight:800;letter-spacing:-.02em}
+.kpi span{color:var(--mute);font-size:13px}
+.kpi:first-child{border-left:5px solid var(--a)}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.chartbox{position:relative;height:300px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+th{color:var(--mute);font-weight:600;font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--a);min-width:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button,.btn{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary,.btn.primary{background:var(--a);border-color:var(--a);color:#fff}
+:root[data-theme="dark"] .primary{color:#101613}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .primary{color:#101613}}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+input,textarea{font:inherit;font-size:14px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}
+details{margin-bottom:16px}summary{cursor:pointer;font-weight:600;padding:4px 0}
+.msg{color:var(--mute);font-size:13px;margin:6px 0 0}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Clipping campaign</h1>
+<p class="sub" id="sub">Add your data below to see results.</p>
+
+<details id="dataPanel" open>
+<summary>Add or import data</summary>
+<div class="panel">
+<div class="tools">
+<label class="btn primary" tabindex="0">Upload CSV<input type="file" id="file" accept=".csv,text/csv" hidden></label>
+<button id="tpl">Download CSV template</button>
+<button id="sample">Load sample data</button>
+<button id="export">Export data</button>
+<button id="clear">Clear all</button>
+</div>
+<h2>Paste from a spreadsheet</h2>
+<textarea id="paste" placeholder="account,video,views,likes,watch_hours&#10;@clipper1,Video 1,125000,8400,310.5"></textarea>
+<div class="tools" style="margin-top:8px"><button id="addPaste">Add pasted rows</button></div>
+<h2>Add one video</h2>
+<div class="form">
+<input id="fAcc" placeholder="Account">
+<input id="fVid" placeholder="Video title or link">
+<input id="fViews" type="number" min="0" placeholder="Views">
+<input id="fLikes" type="number" min="0" placeholder="Likes">
+<input id="fWatch" type="number" min="0" step="any" placeholder="Watch time (hours)">
+</div>
+<button id="addOne">Add video</button>
+<p class="msg" id="msg"></p>
+</div>
+</details>
+
+<section class="kpis" id="kpis"></section>
+<section class="grid">
+<div class="panel"><h2>Views by account</h2><div class="chartbox"><canvas id="c1" role="img" aria-label="Views by account"></canvas></div></div>
+<div class="panel"><h2>Share of total views</h2><div class="chartbox"><canvas id="c2" role="img" aria-label="Share of views by account"></canvas></div></div>
+</section>
+<section class="panel" style="margin-bottom:16px"><h2>Account ranking</h2><div class="scroll" id="rank"></div></section>
+<section class="panel"><h2>Top 10 videos by views</h2><div class="scroll" id="top"></div></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const KEY='clip-dash-v1';let rows=[];let ch1,ch2;
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const compact=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':fmt(n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function load(){try{rows=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){rows=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}}
+function say(t){$('msg').textContent=t}
+function parseCSV(text){
+  const out=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'&&text[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===','||c==='\t'){row.push(cur);cur=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()))out.push(row);row=[]}
+    else cur+=c}
+  row.push(cur);if(row.some(x=>x.trim()))out.push(row);return out}
+function addFromText(text){
+  const t=parseCSV(text);if(t.length<2){say('Nothing to add. Include a header row and at least one data row.');return}
+  const h=t[0].map(x=>x.trim().toLowerCase().replace(/[^a-z]/g,''));
+  const find=(...k)=>h.findIndex(x=>k.some(y=>x.includes(y)));
+  const iA=find('account','page','username','handle','channel'),iV=find('video','title','link','url','clip'),
+        iW=find('views','view'),iL=find('likes','like'),iT=find('watch');
+  if(iA<0||iW<0){say('Could not find an “account” and a “views” column in the header row.');return}
+  let n=0;
+  for(const r of t.slice(1)){
+    const a=(r[iA]||'').trim();if(!a)continue;
+    const num=i=>i<0?0:parseFloat(String(r[i]||'0').replace(/[, ]/g,''))||0;
+    rows.push({a,v:iV>=0?(r[iV]||'').trim():'',views:num(iW),likes:num(iL),watch:num(iT)});n++}
+  save();render();say(n+' videos added.')}
+function render(){
+  const accs={};rows.forEach(r=>{const o=accs[r.a]||(accs[r.a]={a:r.a,n:0,views:0,likes:0,watch:0});o.n++;o.views+=r.views;o.likes+=r.likes;o.watch+=r.watch});
+  const list=Object.values(accs).sort((x,y)=>y.views-x.views);
+  const tv=rows.reduce((s,r)=>s+r.views,0),tl=rows.reduce((s,r)=>s+r.likes,0),tw=rows.reduce((s,r)=>s+r.watch,0);
+  $('sub').textContent=rows.length?list.length+' accounts · '+rows.length+' videos':'Add your data below to see results.';
+  $('kpis').innerHTML=[['Total views',compact(tv)],['Watch time',fmt(tw)+' hrs'],['Total likes',compact(tl)],['Videos',fmt(rows.length)],['Accounts',fmt(list.length)]]
+    .map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('');
+  if(!rows.length){$('rank').innerHTML=$('top').innerHTML='<div class="empty">No data yet. Upload a CSV or load the sample data.</div>'}
+  else{
+    $('rank').innerHTML='<table><tr><th>#</th><th>Account</th><th>Videos</th><th>Views</th><th>Likes</th><th>Watch hrs</th><th style="width:110px">Share</th></tr>'+
+      list.map((o,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(o.a)+'</td><td>'+o.n+'</td><td>'+fmt(o.views)+'</td><td>'+fmt(o.likes)+'</td><td>'+fmt(o.watch)+'</td><td><div class="bar" style="width:'+(tv?o.views/tv*100:0)+'%"></div></td></tr>').join('')+'</table>';
+    const top=[...rows].sort((x,y)=>y.views-x.views).slice(0,10);
+    $('top').innerHTML='<table><tr><th>#</th><th>Video</th><th>Account</th><th>Views</th><th>Likes</th><th>Watch hrs</th></tr>'+
+      top.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.v||'—')+'</td><td>'+esc(r.a)+'</td><td>'+fmt(r.views)+'</td><td>'+fmt(r.likes)+'</td><td>'+fmt(r.watch)+'</td></tr>').join('')+'</table>'}
+  charts(list)}
+function charts(list){
+  if(typeof Chart==='undefined')return;
+  const st=getComputedStyle(document.documentElement),ink=st.getPropertyValue('--mute').trim(),line=st.getPropertyValue('--line').trim();
+  const pal=['--a','--b','--c'].map(k=>st.getPropertyValue(k).trim());
+  const cols=list.map((_,i)=>i<10?['#3D3BC4','#E39B00','#0E8A6D','#C2410C','#6D28D9','#0891B2','#BE185D','#65A30D','#475569','#B45309'][i]:'#999');
+  [ch1,ch2].forEach(c=>c&&c.destroy());
+  Chart.defaults.font.family="'Bricolage Grotesque',system-ui,sans-serif";Chart.defaults.color=ink;
+  ch1=new Chart($('c1'),{type:'bar',data:{labels:list.map(o=>o.a),datasets:[{label:'Views',data:list.map(o=>o.views),backgroundColor:pal[0],borderRadius:4}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:line}},y:{grid:{display:false}}}}});
+  ch2=new Chart($('c2'),{type:'doughnut',data:{labels:list.map(o=>o.a),datasets:[{data:list.map(o=>o.views),backgroundColor:cols,borderWidth:0}]},
+    options:{maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false}}}})}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>addFromText(r.result);r.readAsText(f);e.target.value=''};
+$('addPaste').onclick=()=>{addFromText($('paste').value);$('paste').value=''};
+$('addOne').onclick=()=>{const a=$('fAcc').value.trim();if(!a){say('Enter an account name.');return}
+  rows.push({a,v:$('fVid').value.trim(),views:+$('fViews').value||0,likes:+$('fLikes').value||0,watch:+$('fWatch').value||0});
+  ['fVid','fViews','fLikes','fWatch'].forEach(i=>$(i).value='');save();render();say('Video added.')};
+$('clear').onclick=()=>{if(confirm('Delete all data?')){rows=[];save();render();say('All data cleared.')}};
+$('sample').onclick=()=>{rows=[];for(let a=1;a<=10;a++)for(let v=1;v<=15;v++){const views=Math.round(Math.random()*Math.random()*200000*(1.2-a*.08)+500);
+  rows.push({a:'@clipper'+a,v:'Clip '+v,views,likes:Math.round(views*(.04+Math.random()*.06)),watch:Math.round(views*(.002+Math.random()*.003)*10)/10})}
+  save();render();say('Sample data loaded. Clear it before adding your real numbers.')};
+function dl(name,text){const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(text);a.download=name;a.click()}
+$('tpl').onclick=()=>dl('campaign-template.csv','account,video,views,likes,watch_hours\n@clipper1,Video 1,125000,8400,310.5\n@clipper2,Video 2,98000,6100,240\n');
+$('export').onclick=()=>dl('campaign-data.csv','account,video,views,likes,watch_hours\n'+rows.map(r=>[r.a,r.v,r.views,r.likes,r.watch].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n'));
+load();render();
+</script>
+</body>
+</html>
